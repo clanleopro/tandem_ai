@@ -14,9 +14,29 @@ class AppStrings {
   static const String loginOrSignup = 'Login Or Signup';
   static const String loginSubtitle =
       'Login & sign up for free to access any of our products';
+  static const String welcomeToTandem = 'Welcome to Tandem';
+  static const String chooseSignInMethod = 'Choose how you’d like to sign in.';
   static const String continueWithGoogle = 'Continue With Google';
-  static const String createCompanyAccount = 'Company Account';
+  static const String createCompanyAccount = ' Company Account';
+  static const String companyAccountLabel = 'Company Account';
+  static const String engineerLogin = 'Engineer Login';
+  static const String clientLogin = 'Client Login';
+  static const String clientLoginDescription =
+      'Access your projects, documents and reports.';
+  static const String engineerLoginDescription =
+      'Review shared reports and manage your assigned clients.';
+  static const String clientLoginIdLabel = 'Client Login ID';
+  static const String engineerLoginIdLabel = 'Engineer Login ID';
+  static const String signInToWorkspace = 'Sign in to Workspace';
+  static const String signInToEngineerWorkspace =
+      'Sign in to Engineer Workspace';
+  static const String backToSignInOptions = 'Back to sign-in options';
   static const String orClientAccess = 'Or Client Access';
+  static const String orLoginIdAccess = 'Or sign in with your Login ID';
+  static const String loginIdLabel = 'Login ID';
+  static const String loginIdPlaceholder = 'Enter your login ID';
+  static const String loginIdHelper =
+      'Use the login ID provided by your administrator.';
   static const String userIdWorkEmail = 'User ID / Work Email';
   static const String password = 'Password';
   static const String confirmPassword = 'Confirm Password';
@@ -29,6 +49,7 @@ class AppStrings {
 
   // Workspace
   static const String newDocument = 'New Document';
+  static const String sharedReports = 'Shared Reports';
   static const String projects = 'Projects';
   static const String productOverview = 'Product Overview';
   static const String createNewDocumentReview = 'Create New Document Review';

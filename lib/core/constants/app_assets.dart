@@ -4,4 +4,3 @@ class AppAssets {
 
   static const String divyaAvatar = 'assets/images/divya_avatar.jpg';
 }
-

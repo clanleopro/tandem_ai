@@ -12,14 +12,16 @@ class WorkspaceBinding extends Bindings {
       Get.put<AuthController>(AuthController(), permanent: true);
     }
     if (!Get.isRegistered<WorkspaceController>()) {
-      Get.put<WorkspaceController>(WorkspaceController(), permanent: true);
+      Get.lazyPut<WorkspaceController>(
+        () => WorkspaceController(),
+        fenix: true,
+      );
     }
     if (!Get.isRegistered<AnalysisController>()) {
-      Get.put<AnalysisController>(AnalysisController(), permanent: true);
+      Get.lazyPut<AnalysisController>(() => AnalysisController(), fenix: true);
     }
     if (!Get.isRegistered<ReportController>()) {
-      Get.put<ReportController>(ReportController(), permanent: true);
+      Get.lazyPut<ReportController>(() => ReportController(), fenix: true);
     }
   }
 }
-

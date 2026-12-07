@@ -7,4 +7,3 @@ class AppConstants {
   static const Duration defaultAnimationDuration = Duration(milliseconds: 150);
   static const Duration engineerReplyDelay = Duration(milliseconds: 1500);
 }
-

@@ -7,7 +7,9 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/tandem_logo.dart';
+import '../../../data/services/section_data.dart';
 import '../controllers/auth_controller.dart';
+import '../controllers/company_auth_controller.dart';
 import '../widgets/auth_preview_panel.dart';
 
 /// Company Authentication page containing two tabs:
@@ -29,19 +31,14 @@ class _CompanyAuthPageState extends State<CompanyAuthPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
-  AuthController get _auth =>
-      widget.authCtrl ??
-      (Get.isRegistered<AuthController>()
-          ? Get.find<AuthController>()
-          : Get.put(AuthController()));
+  AuthController get _auth => widget.authCtrl ?? Get.find<AuthController>();
 
   @override
   void initState() {
     super.initState();
     // Allow the caller to open directly on the Sign Up tab.
     final args = Get.arguments;
-    final initialIndex =
-        (args is Map && args['tab'] == 1) ? 1 : 0;
+    final initialIndex = (args is Map && args['tab'] == 1) ? 1 : 0;
     _tabController = TabController(
       length: 2,
       vsync: this,
@@ -52,6 +49,7 @@ class _CompanyAuthPageState extends State<CompanyAuthPage>
   @override
   void dispose() {
     _tabController.dispose();
+    _loginPrefillEmail.dispose();
     super.dispose();
   }
 
@@ -67,12 +65,6 @@ class _CompanyAuthPageState extends State<CompanyAuthPage>
   }
 
   final ValueNotifier<String> _loginPrefillEmail = ValueNotifier('');
-
-  @override
-  void dispose2() {
-    _loginPrefillEmail.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -264,9 +256,7 @@ class _Tab extends StatelessWidget {
               label,
               style: AppTypography.bodyBold().copyWith(
                 fontSize: 13,
-                color: isActive
-                    ? AppColors.textPrimary
-                    : AppColors.textMuted,
+                color: isActive ? AppColors.textPrimary : AppColors.textMuted,
               ),
             ),
           ),
@@ -337,10 +327,7 @@ class _CompanyLoginForm extends StatefulWidget {
   final AuthController auth;
   final ValueNotifier<String> prefillEmail;
 
-  const _CompanyLoginForm({
-    required this.auth,
-    required this.prefillEmail,
-  });
+  const _CompanyLoginForm({required this.auth, required this.prefillEmail});
 
   @override
   State<_CompanyLoginForm> createState() => _CompanyLoginFormState();
@@ -380,13 +367,12 @@ class _CompanyLoginFormState extends State<_CompanyLoginForm> {
 
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
     if (widget.auth.isLoading.value) return;
-
-    await widget.auth.login(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
+    widget.auth.errorMessage.value = '';
+    if (!_formKey.currentState!.validate()) return;
+    final email = _emailController.text.trim().toLowerCase();
+    widget.auth.selectRole(AuthRole.company);
+    await widget.auth.login(email: email, password: _passwordController.text);
   }
 
   @override
@@ -459,7 +445,7 @@ class _CompanyLoginFormState extends State<_CompanyLoginForm> {
             ],
             const SizedBox(height: 22),
             AppButton(
-              label: isLoading ? 'Signing in…' : 'Sign In',
+              label: isLoading ? 'Signing in…' : 'Sign In to Dashboard',
               variant: AppButtonVariant.primaryRed,
               height: 46,
               borderRadius: 24,
@@ -494,8 +480,7 @@ class _CompanyLoginFormState extends State<_CompanyLoginForm> {
       suffixIcon: suffix,
       filled: true,
       fillColor: AppColors.cardBackground,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: _border(),
       enabledBorder: _border(),
       focusedBorder: const OutlineInputBorder(
@@ -508,16 +493,15 @@ class _CompanyLoginFormState extends State<_CompanyLoginForm> {
       ),
       focusedErrorBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(18)),
-        borderSide:
-            BorderSide(color: AppColors.statusAlertText, width: 1.4),
+        borderSide: BorderSide(color: AppColors.statusAlertText, width: 1.4),
       ),
     );
   }
 
   OutlineInputBorder _border() => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(28),
-        borderSide: const BorderSide(color: AppColors.cardBorder),
-      );
+    borderRadius: BorderRadius.circular(28),
+    borderSide: const BorderSide(color: AppColors.cardBorder),
+  );
 }
 
 // ─── Sign Up Form ─────────────────────────────────────────────────────────────
@@ -530,10 +514,7 @@ class _CompanySignupForm extends StatefulWidget {
   /// login after sign-up).
   final void Function({String? prefillEmail}) onRegistered;
 
-  const _CompanySignupForm({
-    required this.auth,
-    required this.onRegistered,
-  });
+  const _CompanySignupForm({required this.auth, required this.onRegistered});
 
   @override
   State<_CompanySignupForm> createState() => _CompanySignupFormState();
@@ -542,8 +523,10 @@ class _CompanySignupForm extends StatefulWidget {
 class _CompanySignupFormState extends State<_CompanySignupForm> {
   final _formKey = GlobalKey<FormState>();
   final _companyController = TextEditingController();
+  final _adminNameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _registrationIdController = TextEditingController();
+  final _websiteController = TextEditingController();
+  final _addressController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -555,8 +538,10 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
   @override
   void dispose() {
     _companyController.dispose();
+    _adminNameController.dispose();
     _emailController.dispose();
-    _registrationIdController.dispose();
+    _websiteController.dispose();
+    _addressController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -566,27 +551,28 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     if (!_agreedToTerms) {
-      setState(() => _localError =
-          'Please accept the verification terms and safety guidelines.');
+      setState(
+        () => _localError =
+            'Please accept the verification terms and safety guidelines.',
+      );
       return;
     }
     if (widget.auth.isLoading.value) return;
     setState(() => _localError = null);
 
-    await widget.auth.signup(
-      company: _companyController.text.trim(),
-      email: _emailController.text.trim(),
+    final success = await widget.auth.registerCompany(
+      companyName: _companyController.text,
+      companyMail: _emailController.text,
+      companyWebsite: _websiteController.text,
+      companyAddress: _addressController.text,
+      administratorName: _adminNameController.text,
       password: _passwordController.text,
-      registrationId: _registrationIdController.text.trim(),
     );
-
-    // If the backend requires email verification instead of auto-login,
-    // AuthController.signup() would NOT call Get.offAllNamed and would instead
-    // set a flag. Check that flag here and call onRegistered to switch tabs:
-    //
-    // if (!widget.auth.isLoggedIn.value && mounted) {
-    //   widget.onRegistered(prefillEmail: _emailController.text.trim());
-    // }
+    if (!mounted) return;
+    if (success) {
+      _passwordController.clear();
+      _confirmPasswordController.clear();
+    }
   }
 
   @override
@@ -594,7 +580,8 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
     return Obx(() {
       final isLoading = widget.auth.isLoading.value;
       final backendError = widget.auth.errorMessage.value;
-      final displayError = _localError ?? (backendError.isNotEmpty ? backendError : null);
+      final displayError =
+          _localError ?? (backendError.isNotEmpty ? backendError : null);
 
       return Form(
         key: _formKey,
@@ -609,6 +596,17 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
               enabled: !isLoading,
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Enter your company legal name.'
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            _buildField(
+              label: 'Administrator Full Name',
+              controller: _adminNameController,
+              icon: Icons.person_outline,
+              hint: 'e.g. David Vance',
+              enabled: !isLoading,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter administrator name.'
                   : null,
             ),
             const SizedBox(height: 16),
@@ -630,11 +628,25 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
             ),
             const SizedBox(height: 16),
             _buildField(
-              label: AppStrings.companyRegistrationOptional,
-              controller: _registrationIdController,
-              icon: Icons.badge_outlined,
-              hint: 'e.g. SC&RA / OSHA / NCCCO Member ID',
+              label: 'Company Website (Optional)',
+              controller: _websiteController,
+              icon: Icons.language_outlined,
+              hint: 'clanlya.com',
+              keyboardType: TextInputType.url,
               enabled: !isLoading,
+              validator: CompanyAuthControllers.validateCompanyWebsite,
+            ),
+            const SizedBox(height: 16),
+            _buildField(
+              label: 'Company Address',
+              controller: _addressController,
+              icon: Icons.location_on_outlined,
+              hint: 'Office address, city, state, country',
+              keyboardType: TextInputType.streetAddress,
+              enabled: !isLoading,
+              validator: (v) => v == null || v.trim().isEmpty
+                  ? 'Enter your company address.'
+                  : null,
             ),
             const SizedBox(height: 16),
             _buildField(
@@ -645,8 +657,7 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
               obscureText: _obscurePassword,
               enabled: !isLoading,
               suffix: IconButton(
-                tooltip:
-                    _obscurePassword ? 'Show password' : 'Hide password',
+                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
@@ -763,8 +774,7 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide:
-                  const BorderSide(color: AppColors.statusAlertText),
+              borderSide: const BorderSide(color: AppColors.statusAlertText),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
@@ -780,38 +790,37 @@ class _CompanySignupFormState extends State<_CompanySignupForm> {
   }
 
   OutlineInputBorder _border() => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(28),
-        borderSide: const BorderSide(color: AppColors.cardBorder),
-      );
+    borderRadius: BorderRadius.circular(28),
+    borderSide: const BorderSide(color: AppColors.cardBorder),
+  );
 
   Widget _buildTermsRow(bool isLoading) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 24,
-            height: 24,
-            child: Checkbox(
-              value: _agreedToTerms,
-              activeColor: AppColors.primaryRed,
-              onChanged: isLoading
-                  ? null
-                  : (v) => setState(() {
-                        _agreedToTerms = v ?? false;
-                        _localError = null;
-                      }),
-            ),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        width: 24,
+        height: 24,
+        child: Checkbox(
+          value: _agreedToTerms,
+          activeColor: AppColors.primaryRed,
+          onChanged: isLoading
+              ? null
+              : (v) => setState(() {
+                  _agreedToTerms = v ?? false;
+                  _localError = null;
+                }),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            'I agree to Tandem Standards Verification Terms of Service, Rigging Review Guidelines, and Safety Protocols.',
+            style: AppTypography.bodySmall(),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                'I agree to Tandem Standards Verification Terms of Service, Rigging Review Guidelines, and Safety Protocols.',
-                style: AppTypography.bodySmall(),
-              ),
-            ),
-          ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
-

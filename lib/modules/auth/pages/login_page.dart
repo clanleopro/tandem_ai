@@ -5,7 +5,6 @@ import '../../../app/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/tandem_logo.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_preview_panel.dart';
@@ -20,48 +19,23 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  bool _agreedToTerms = false;
-  bool _obscurePassword = true;
-  String? _errorMessage;
-
-  AuthController get _authController =>
-      widget.authCtrl ??
-      (Get.isRegistered<AuthController>()
-          ? Get.find<AuthController>()
-          : Get.put(AuthController()));
+  late final AuthController _authController;
 
   @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  void _handleLogin() {
-    FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
-    if (!_agreedToTerms) {
-      setState(
-        () => _errorMessage = 'Please accept the Terms of Use to continue.',
-      );
-      return;
-    }
-    setState(() => _errorMessage = null);
-    _authController.login(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
+  void initState() {
+    super.initState();
+    _authController = widget.authCtrl ?? Get.find<AuthController>();
   }
 
   void _handleGoogleLogin() {
-    _authController.login(
-      email: 'demo.user@example.com',
-      company: 'Tandem Demo',
-    );
+    if (_authController.isLoading.value) return;
+    _authController.loginWithGoogle();
+  }
+
+  void _openRoute(String route) {
+    if (_authController.isLoading.value) return;
+    _authController.errorMessage.value = '';
+    Get.toNamed(route);
   }
 
   @override
@@ -76,6 +50,7 @@ class _LoginPageState extends State<LoginPage> {
                 Expanded(
                   flex: 6,
                   child: AuthPreviewPanel(
+                    imagePath: 'assets/images/tandem_product_view.png',
                     onLogoTap: () => Get.toNamed(AppRoutes.landing),
                   ),
                 ),
@@ -83,19 +58,19 @@ class _LoginPageState extends State<LoginPage> {
                   flex: 5,
                   child: Container(
                     color: AppColors.workspaceBackground,
-                    child: _buildFormScrollView(compact: false),
+                    child: _buildEntryScrollView(compact: false),
                   ),
                 ),
               ],
             );
           }
-          return _buildFormScrollView(compact: true);
+          return _buildEntryScrollView(compact: true);
         },
       ),
     );
   }
 
-  Widget _buildFormScrollView({required bool compact}) {
+  Widget _buildEntryScrollView({required bool compact}) {
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
@@ -103,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
           vertical: 28,
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
+          constraints: const BoxConstraints(maxWidth: 460),
           child: Container(
             padding: EdgeInsets.all(compact ? 24 : 8),
             decoration: compact
@@ -133,146 +108,82 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 22),
                 ],
                 Text(
-                  AppStrings.loginOrSignup,
+                  AppStrings.welcomeToTandem,
                   style: AppTypography.heading1().copyWith(fontSize: 24),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Text(
-                  AppStrings.loginSubtitle,
+                  AppStrings.chooseSignInMethod,
                   style: AppTypography.bodySmall(),
                 ),
-                const SizedBox(height: 26),
-                OutlinedButton(
-                  onPressed: _handleGoogleLogin,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(46),
-                    backgroundColor: AppColors.cardBackground,
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.cardBorder),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'G',
-                        style: AppTypography.bodyBold(
-                          color: const Color(0xFF4285F4),
-                        ).copyWith(fontSize: 19),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        AppStrings.continueWithGoogle,
-                        style: AppTypography.bodyBold(),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () => Get.toNamed(AppRoutes.companyAuth),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(46),
-                    backgroundColor: AppColors.cardBackground,
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.cardBorder),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    AppStrings.createCompanyAccount,
-                    style: AppTypography.bodyBold(),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                _buildDivider(),
-                const SizedBox(height: 22),
-                Form(
-                  key: _formKey,
-                  child: Column(
+                const SizedBox(height: 28),
+                Obx(() {
+                  final isLoading = _authController.isLoading.value;
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        AppStrings.userIdWorkEmail,
-                        style: AppTypography.bodyBold(),
-                      ),
-                      const SizedBox(height: 7),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        validator: (value) {
-                          final email = value?.trim() ?? '';
-                          if (email.isEmpty) {
-                            return 'Enter your user ID or work email.';
-                          }
-                          if (email.contains('@') &&
-                              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                  .hasMatch(email)) {
-                            return 'Enter a valid email address.';
-                          }
-                          return null;
-                        },
-                        decoration: _inputDecoration(
-                          hint: 'name@company.com',
-                          icon: Icons.mail_outline,
+                      _ActionOptionButton(
+                        onPressed: isLoading ? null : _handleGoogleLogin,
+                        leading: Text(
+                          'G',
+                          style: AppTypography.bodyBold(
+                            color: const Color(0xFF4285F4),
+                          ).copyWith(fontSize: 19),
                         ),
+                        label: AppStrings.continueWithGoogle,
                       ),
-                      const SizedBox(height: 18),
-                      Text(
-                        AppStrings.password,
-                        style: AppTypography.bodyBold(),
-                      ),
-                      const SizedBox(height: 7),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _handleLogin(),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'Enter your password.'
-                            : null,
-                        decoration: _inputDecoration(
-                          hint: 'Enter your password',
-                          icon: Icons.lock_outline,
-                          suffix: IconButton(
-                            tooltip: _obscurePassword
-                                ? 'Show password'
-                                : 'Hide password',
-                            onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            ),
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              size: 19,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
+                      const SizedBox(height: 12),
+                      _ActionOptionButton(
+                        onPressed: isLoading
+                            ? null
+                            : () => _openRoute(AppRoutes.companyAuth),
+                        leading: const Icon(
+                          Icons.business_outlined,
+                          size: 19,
+                          color: AppColors.textPrimary,
                         ),
+                        label: AppStrings.companyAccountLabel,
                       ),
-                      const SizedBox(height: 14),
-                      _buildTermsRow(),
-                      if (_errorMessage != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          _errorMessage!,
-                          style: AppTypography.bodySmall(
-                            color: AppColors.statusAlertText,
-                          ),
+                      const SizedBox(height: 12),
+                      _ActionOptionButton(
+                        onPressed: isLoading
+                            ? null
+                            : () => _openRoute(AppRoutes.engineerLogin),
+                        leading: const Icon(
+                          Icons.engineering_outlined,
+                          size: 19,
+                          color: AppColors.textPrimary,
                         ),
-                      ],
-                      const SizedBox(height: 22),
-                      AppButton(
-                        label: AppStrings.continueLabel,
-                        variant: AppButtonVariant.primaryRed,
-                        height: 46,
-                        borderRadius: 24,
-                        onPressed: _handleLogin,
+                        label: AppStrings.engineerLogin,
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionOptionButton(
+                        onPressed: isLoading
+                            ? null
+                            : () => _openRoute(AppRoutes.clientLogin),
+                        leading: const Icon(
+                          Icons.badge_outlined,
+                          size: 19,
+                          color: AppColors.textPrimary,
+                        ),
+                        label: AppStrings.clientLogin,
                       ),
                     ],
-                  ),
-                ),
+                  );
+                }),
+                Obx(() {
+                  final message = _authController.errorMessage.value;
+                  if (message.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      message,
+                      style: AppTypography.bodySmall(
+                        color: AppColors.statusAlertText,
+                      ),
+                    ),
+                  );
+                }),
               ],
             ),
           ),
@@ -280,85 +191,38 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+}
 
-  Widget _buildDivider() {
-    return Row(
-      children: [
-        const Expanded(child: Divider(color: AppColors.cardBorder)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            AppStrings.orClientAccess,
-            style: AppTypography.bodySmall(),
-          ),
-        ),
-        const Expanded(child: Divider(color: AppColors.cardBorder)),
-      ],
-    );
-  }
+class _ActionOptionButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget leading;
+  final String label;
 
-  InputDecoration _inputDecoration({
-    required String hint,
-    required IconData icon,
-    Widget? suffix,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: AppTypography.bodySmall(color: AppColors.textSubtle),
-      prefixIcon: Icon(icon, size: 19, color: AppColors.textMuted),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: AppColors.cardBackground,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: _fieldBorder(),
-      enabledBorder: _fieldBorder(),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(28)),
-        borderSide: BorderSide(color: AppColors.primaryRed, width: 1.4),
+  const _ActionOptionButton({
+    required this.onPressed,
+    required this.leading,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        backgroundColor: AppColors.cardBackground,
+        foregroundColor: AppColors.textPrimary,
+        side: const BorderSide(color: AppColors.cardBorder),
+        shape: const StadiumBorder(),
       ),
-      errorBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(18)),
-        borderSide: BorderSide(color: AppColors.statusAlertText),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          leading,
+          const SizedBox(width: 10),
+          Text(label, style: AppTypography.bodyBold()),
+        ],
       ),
-      focusedErrorBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(18)),
-        borderSide: BorderSide(color: AppColors.statusAlertText, width: 1.4),
-      ),
-    );
-  }
-
-  OutlineInputBorder _fieldBorder() => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(28),
-    borderSide: const BorderSide(color: AppColors.cardBorder),
-  );
-
-  Widget _buildTermsRow() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 24,
-          height: 24,
-          child: Checkbox(
-            value: _agreedToTerms,
-            activeColor: AppColors.primaryRed,
-            onChanged: (value) => setState(() {
-              _agreedToTerms = value ?? false;
-              _errorMessage = null;
-            }),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              'I agree to Tandem Standards Verification Terms of Service and Safety Disclaimer.',
-              style: AppTypography.bodySmall(),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

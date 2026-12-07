@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/tandem_logo.dart';
-import '../../../core/widgets/workspace_preview_card.dart';
 
-/// Preview panel displayed on wider screens for login and signup pages.
 class AuthPreviewPanel extends StatelessWidget {
   final VoidCallback onLogoTap;
+  final String? imagePath;
 
-  const AuthPreviewPanel({super.key, required this.onLogoTap});
+  const AuthPreviewPanel({super.key, required this.onLogoTap, this.imagePath});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.cardBackground,
+      color: const Color.fromARGB(255, 235, 234, 234),
       child: LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
@@ -26,9 +24,15 @@ class AuthPreviewPanel extends StatelessWidget {
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 820),
-                    child: const AspectRatio(
+                    child: AspectRatio(
                       aspectRatio: 1.48,
-                      child: WorkspacePreviewCard(),
+                      child: (imagePath != null && imagePath!.isNotEmpty)
+                          ? Image.asset(
+                              imagePath!,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const SizedBox.shrink(),
+                            )
+                          : const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -40,4 +44,3 @@ class AuthPreviewPanel extends StatelessWidget {
     );
   }
 }
-

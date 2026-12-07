@@ -15,4 +15,3 @@ class DiscussionMessage {
     required this.isFromEngineer,
   });
 }
-

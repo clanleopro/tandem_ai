@@ -28,4 +28,3 @@ class AppDimensions {
   static const double maxFormWidth = 500.0;
   static const double maxReportWidth = 860.0;
 }
-

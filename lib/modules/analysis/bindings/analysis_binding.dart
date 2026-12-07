@@ -6,8 +6,7 @@ class AnalysisBinding extends Bindings {
   @override
   void dependencies() {
     if (!Get.isRegistered<AnalysisController>()) {
-      Get.put<AnalysisController>(AnalysisController(), permanent: true);
+      Get.lazyPut<AnalysisController>(() => AnalysisController(), fenix: true);
     }
   }
 }
-

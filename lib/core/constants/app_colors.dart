@@ -66,4 +66,3 @@ class AppColors {
   static const Color email = Color(0xFF6B7280);
   static const Color reddit = Color(0xFFFF4500);
 }
-

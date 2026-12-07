@@ -6,8 +6,7 @@ class ReportBinding extends Bindings {
   @override
   void dependencies() {
     if (!Get.isRegistered<ReportController>()) {
-      Get.put<ReportController>(ReportController(), permanent: true);
+      Get.lazyPut<ReportController>(() => ReportController(), fenix: true);
     }
   }
 }
-

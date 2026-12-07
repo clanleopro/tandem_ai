@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
-import '../../data/models/analysis_report.dart';
+import '../../data/models/anaiyzed_report_model.dart';
 import '../../data/models/discussion_message.dart';
 import '../../data/models/document_item.dart';
 import '../../data/models/project_model.dart';
-import 'mock_data_service.dart';
+import '../../modules/analysis/controllers/analysis_controller.dart';
+import '../../modules/workspace/controllers/workspace_controller.dart';
 
 /// The screens the app can be on.
 enum AppScreen { landing, login, signup, workspace }
@@ -59,12 +60,7 @@ class AppController extends GetxController {
   }
 
   void _initData() {
-    projects.assignAll(MockDataService.getInitialProjects());
     activeProject.value = projects.isNotEmpty ? projects.first : null;
-    standardDocs.assignAll(MockDataService.getStandardDocuments());
-    liftPlanDocs.assignAll(MockDataService.getLiftPlanDocuments());
-    discussionMessages.assignAll(MockDataService.getInitialDiscussion());
-
     isNewDocumentSelected.value = true;
     wizardStep.value = 1;
     workspaceView.value = WorkspaceView.wizard;
@@ -161,6 +157,14 @@ class AppController extends GetxController {
     isNewDocumentSelected.value = true;
     wizardStep.value = 1;
     workspaceView.value = WorkspaceView.wizard;
+    activeProject.value = null;
+    standardDocs.clear();
+
+    if (Get.isRegistered<WorkspaceController>()) {
+      Get.find<WorkspaceController>().startNewDocumentReview();
+    } else if (Get.isRegistered<AnalysisController>()) {
+      Get.find<AnalysisController>().clearForNewReview();
+    }
   }
 
   // ─── Wizard step tracking helpers ────────────────────────────────────────
@@ -170,7 +174,7 @@ class AppController extends GetxController {
   void onLiftPlanDocRemoved() => wizardStep.value = 1;
 
   // ─── Called when report received ─────────────────────────────────────────
-  void onReportReceived(AnalysisReport report) {
+  void onReportReceived(AnalyzedReportModel report) {
     projectsWithReport.add(report.projectId);
     final index = projects.indexWhere((p) => p.id == report.projectId);
     if (index != -1) {

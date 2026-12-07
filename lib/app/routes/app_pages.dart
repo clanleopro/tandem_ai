@@ -2,10 +2,18 @@ import 'package:get/get.dart';
 
 import '../../modules/analysis/bindings/analysis_binding.dart';
 import '../../modules/auth/bindings/auth_binding.dart';
+import '../../modules/auth/pages/client_login_page.dart';
 import '../../modules/auth/pages/company_auth_page.dart';
+import '../../modules/auth/pages/engineer_login_page.dart';
 import '../../modules/auth/pages/landing_page.dart';
 import '../../modules/auth/pages/login_page.dart';
 import '../../modules/auth/pages/signup_page.dart';
+import '../../modules/auth/widgets/client_auth_gate.dart';
+import '../../modules/auth/widgets/engineer_auth_gate.dart';
+import '../../modules/company_dashboard/bindings/company_dashboard_binding.dart';
+import '../../modules/company_dashboard/pages/company_dashboard_page.dart';
+import '../../modules/engineer_dashboard/bindings/engineer_dashboard_binding.dart';
+import '../../modules/engineer_dashboard/pages/engineer_dashboard_page.dart';
 import '../../modules/reports/bindings/report_binding.dart';
 import '../../modules/reports/pages/report_page.dart';
 import '../../modules/workspace/bindings/workspace_binding.dart';
@@ -16,7 +24,7 @@ import 'app_routes.dart';
 class AppPages {
   AppPages._();
 
-  static const String initial = AppRoutes.workspace;
+  static const String initial = AppRoutes.login;
 
   static final List<GetPage> routes = [
     GetPage(
@@ -30,6 +38,16 @@ class AppPages {
       binding: AuthBinding(),
     ),
     GetPage(
+      name: AppRoutes.clientLogin,
+      page: () => const ClientLoginPage(),
+      binding: AuthBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.engineerLogin,
+      page: () => const EngineerLoginPage(),
+      binding: AuthBinding(),
+    ),
+    GetPage(
       name: AppRoutes.signup,
       page: () => const SignupPage(),
       binding: AuthBinding(),
@@ -40,8 +58,18 @@ class AppPages {
       binding: AuthBinding(),
     ),
     GetPage(
+      name: AppRoutes.companyDashboard,
+      page: () => const CompanyDashboardPage(),
+      binding: CompanyDashboardBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.engineerDashboard,
+      page: () => const EngineerAuthGate(child: EngineerDashboardPage()),
+      binding: EngineerDashboardBinding(),
+    ),
+    GetPage(
       name: AppRoutes.workspace,
-      page: () => const WorkspacePage(),
+      page: () => const ClientAuthGate(child: WorkspacePage()),
       bindings: [
         AuthBinding(),
         WorkspaceBinding(),
@@ -51,9 +79,8 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.reports,
-      page: () => const ReportPage(),
+      page: () => const ClientAuthGate(child: ReportPage()),
       binding: ReportBinding(),
     ),
   ];
 }
-
