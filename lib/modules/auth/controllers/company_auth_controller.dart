@@ -89,12 +89,12 @@ class CompanyAuthControllers extends RoleAuthController {
     final response = await api.post(
       ApiEndpoint.createCompanyAccount,
       body: {
-        'companyName': name,
-        'companyMail': email,
-        if (website.isNotEmpty) 'companyWebsite': website,
-        'companyAddress': address,
-        'administratorName': admin,
-        'password': password, // Preserve the password exactly as entered.
+        "companyName": name,
+        "companyMail": email,
+        if (website.isNotEmpty) "companyWebsite": website,
+        "companyAddress": address,
+        "administratorName": admin,
+        "password": password, // Preserve the password exactly as entered.
       },
     );
     await _acceptCompanyResponse(

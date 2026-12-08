@@ -13,7 +13,7 @@ export 'app/app.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: ".env");
+  await dotenv.load(fileName: "app.env");
 
   // Register foundational services before restoring session
   final sectionData = Get.put<SectionData>(SectionData(), permanent: true);
